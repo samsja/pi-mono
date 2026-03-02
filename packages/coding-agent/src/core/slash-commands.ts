@@ -16,6 +16,12 @@ export interface BuiltinSlashCommand {
 }
 
 export const BUILTIN_SLASH_COMMANDS: ReadonlyArray<BuiltinSlashCommand> = [
+	// Gauss research commands
+	{ name: "setup", description: "Initialize research memory (run once)" },
+	{ name: "explore", description: "Start a new research workstream" },
+	{ name: "status", description: "Overview of all workstreams" },
+
+	// General commands
 	{ name: "settings", description: "Open settings menu" },
 	{ name: "model", description: "Select model (opens selector UI)" },
 	{ name: "scoped-models", description: "Enable/disable models for Ctrl+P cycling" },

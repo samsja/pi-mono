@@ -4,11 +4,14 @@
 	"description": "Coding agent CLI with read, bash, edit, write tools and session management",
 	"type": "module",
 	"piConfig": {
-		"name": "pi",
-		"configDir": ".pi"
+		"name": "gauss",
+		"configDir": ".gauss"
+	},
+	"pi": {
+		"skills": ["skills"]
 	},
 	"bin": {
-		"pi": "dist/cli.js"
+		"gauss": "dist/cli.js"
 	},
 	"main": "./dist/index.js",
 	"types": "./dist/index.d.ts",
@@ -26,6 +29,7 @@
 		"dist",
 		"docs",
 		"examples",
+		"skills",
 		"CHANGELOG.md"
 	],
 	"scripts": {

@@ -86,7 +86,7 @@ import { ExtensionEditorComponent } from "./components/extension-editor.js";
 import { ExtensionInputComponent } from "./components/extension-input.js";
 import { ExtensionSelectorComponent } from "./components/extension-selector.js";
 import { FooterComponent } from "./components/footer.js";
-import { appKey, appKeyHint, editorKey, keyHint, rawKeyHint } from "./components/keybinding-hints.js";
+import { appKey, editorKey } from "./components/keybinding-hints.js";
 import { LoginDialogComponent } from "./components/login-dialog.js";
 import { ModelSelectorComponent } from "./components/model-selector.js";
 import { OAuthSelectorComponent } from "./components/oauth-selector.js";
@@ -381,34 +381,35 @@ export class InteractiveMode {
 
 		// Add header with keybindings from config (unless silenced)
 		if (this.options.verbose || !this.settingsManager.getQuietStartup()) {
-			const logo = theme.bold(theme.fg("accent", APP_NAME)) + theme.fg("dim", ` v${this.version}`);
-
-			// Build startup instructions using keybinding hint helpers
-			const kb = this.keybindings;
-			const hint = (action: AppAction, desc: string) => appKeyHint(kb, action, desc);
-
-			const instructions = [
-				hint("interrupt", "to interrupt"),
-				hint("clear", "to clear"),
-				rawKeyHint(`${appKey(kb, "clear")} twice`, "to exit"),
-				hint("exit", "to exit (empty)"),
-				hint("suspend", "to suspend"),
-				keyHint("deleteToLineEnd", "to delete to end"),
-				hint("cycleThinkingLevel", "to cycle thinking level"),
-				rawKeyHint(`${appKey(kb, "cycleModelForward")}/${appKey(kb, "cycleModelBackward")}`, "to cycle models"),
-				hint("selectModel", "to select model"),
-				hint("expandTools", "to expand tools"),
-				hint("toggleThinking", "to expand thinking"),
-				hint("externalEditor", "for external editor"),
-				rawKeyHint("/", "for commands"),
-				rawKeyHint("!", "to run bash"),
-				rawKeyHint("!!", "to run bash (no context)"),
-				hint("followUp", "to queue follow-up"),
-				hint("dequeue", "to edit all queued messages"),
-				hint("pasteImage", "to paste image"),
-				rawKeyHint("drop files", "to attach"),
+			const boxWidth = 41;
+			const content = `  ∿  ${APP_NAME} v${this.version}`;
+			const padding = " ".repeat(Math.max(0, boxWidth - 2 - content.length));
+			const banner = [
+				theme.fg("accent", `╔${"═".repeat(boxWidth - 2)}╗`),
+				theme.fg("accent", "║") +
+					"  ∿  " +
+					theme.bold(APP_NAME) +
+					theme.fg("dim", ` v${this.version}`) +
+					padding +
+					theme.fg("accent", "║"),
+				theme.fg("accent", `╚${"═".repeat(boxWidth - 2)}╝`),
 			].join("\n");
-			this.builtInHeader = new Text(`${logo}\n${instructions}`, 1, 0);
+			const logo = banner;
+
+			// Welcome message - "Welcome back" if resuming, "Welcome" if new session
+			const isResuming = this.session.messages.length > 0;
+			const welcomeMsg = isResuming ? theme.fg("dim", "  Welcome back!") : theme.fg("dim", "  Welcome to Gauss.");
+
+			// Current working directory
+			const cwd = theme.fg("dim", `  cwd: `) + theme.fg("muted", process.cwd());
+
+			// Tips line - suggest /setup or /explore based on memory state
+			const memoryConfigPath = path.join(process.cwd(), ".gauss", "memory.yaml");
+			const hasMemory = fs.existsSync(memoryConfigPath);
+			const gaussTip = hasMemory ? "/explore to start research" : "/setup to initialize";
+			const tips = theme.fg("dim", `  Tips: `) + theme.fg("muted", `${gaussTip}, ? for help`);
+
+			this.builtInHeader = new Text(`${logo}\n\n${welcomeMsg}\n${cwd}\n\n${tips}`, 1, 0);
 
 			// Setup UI layout
 			this.headerContainer.addChild(new Spacer(1));
@@ -1874,6 +1875,24 @@ export class InteractiveMode {
 			if (!text) return;
 
 			// Handle commands
+
+			// Gauss research commands - these inject prompts to trigger agentic flows
+			if (text === "/setup") {
+				this.editor.setText("");
+				await this.handleGaussSetupCommand();
+				return;
+			}
+			if (text === "/explore") {
+				this.editor.setText("");
+				await this.handleGaussExploreCommand();
+				return;
+			}
+			if (text === "/status") {
+				this.editor.setText("");
+				await this.handleGaussStatusCommand();
+				return;
+			}
+
 			if (text === "/settings") {
 				this.showSettingsSelector();
 				this.editor.setText("");
@@ -4009,6 +4028,35 @@ export class InteractiveMode {
 		this.chatContainer.addChild(new Markdown(changelogMarkdown, 1, 1, this.getMarkdownThemeWithSettings()));
 		this.chatContainer.addChild(new DynamicBorder());
 		this.ui.requestRender();
+	}
+
+	// ==================== Gauss Research Commands ====================
+
+	/**
+	 * /setup - Initialize research memory (run once per team/project)
+	 * Invokes the setup skill which contains detailed instructions.
+	 */
+	private async handleGaussSetupCommand(): Promise<void> {
+		// Invoke the setup skill - the skill file contains all the detailed instructions
+		await this.session.prompt("/skill:setup");
+	}
+
+	/**
+	 * /explore - Start a new research workstream
+	 * Invokes the explore skill which contains detailed instructions.
+	 */
+	private async handleGaussExploreCommand(): Promise<void> {
+		// Invoke the explore skill - the skill file contains all the detailed instructions
+		await this.session.prompt("/skill:explore");
+	}
+
+	/**
+	 * /status - Overview of all workstreams
+	 * Invokes the status skill which contains detailed instructions.
+	 */
+	private async handleGaussStatusCommand(): Promise<void> {
+		// Invoke the status skill - the skill file contains all the detailed instructions
+		await this.session.prompt("/skill:status");
 	}
 
 	/**
